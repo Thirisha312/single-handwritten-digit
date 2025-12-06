@@ -1,0 +1,79 @@
+import tensorflow as tf
+import numpy as np
+import matplotlib.pyplot as plt
+from google.colab import files
+from PIL import Image
+
+# ----------------------------
+# 1. LOAD & TRAIN THE MODEL
+# ----------------------------
+
+# Load MNIST dataset
+(x_train, y_train), (x_test, y_test) = tf.keras.datasets.mnist.load_data()
+x_train, x_test = x_train / 255.0, x_test / 255.0
+x_train = x_train.reshape(-1, 28, 28, 1)
+x_test = x_test.reshape(-1, 28, 28, 1)
+
+# Build CNN model
+model = tf.keras.models.Sequential([
+    tf.keras.layers.Conv2D(32, (3,3), activation='relu', input_shape=(28,28,1)),
+    tf.keras.layers.MaxPooling2D((2,2)),
+    tf.keras.layers.Conv2D(64, (3,3), activation='relu'),
+    tf.keras.layers.MaxPooling2D((2,2)),
+    tf.keras.layers.Flatten(),
+    tf.keras.layers.Dense(128, activation='relu'),
+    tf.keras.layers.Dense(10, activation='softmax')
+])
+
+# Compile & train model
+model.compile(optimizer='adam',
+              loss='sparse_categorical_crossentropy',
+              metrics=['accuracy'])
+
+print("Training CNN Model...")
+model.fit(x_train, y_train, epochs=3, validation_data=(x_test, y_test))
+print("Training complete!\n")
+
+# ----------------------------
+# 2. UPLOAD IMAGE
+# ----------------------------
+print("Upload a digit image from your computer...")
+uploaded = files.upload()
+
+# ----------------------------
+# 3. ASK USER FOR FILENAME
+# ----------------------------
+filename = input("Enter the image filename you uploaded: ")  # EX: 5.png, 7.jpg
+
+# ----------------------------
+# 4. LOAD & PREPROCESS IMAGE
+# ----------------------------
+img = Image.open(filename).convert("L")  # Convert to grayscale
+img = img.resize((28, 28))               # Resize to MNIST size
+
+img_array = np.array(img)
+
+# Invert (because MNIST is white digit on black background)
+img_array = 255 - img_array
+
+# Normalize
+img_array = img_array / 255.0
+
+# Reshape to match model input
+img_array = img_array.reshape(1, 28, 28, 1)
+
+# ----------------------------
+# 5. PREDICT DIGIT
+# ----------------------------
+prediction = model.predict(img_array)
+predicted_digit = np.argmax(prediction)
+
+# ----------------------------
+# 6. SHOW RESULT
+# ----------------------------
+plt.imshow(img_array.reshape(28,28), cmap="gray")
+plt.title(f"Predicted Digit: {predicted_digit}")
+plt.axis("off")
+plt.show()
+
+print("\nPredicted Digit:", predicted_digit)
